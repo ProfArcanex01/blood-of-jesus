@@ -1,0 +1,23 @@
+.blood/
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+/hello
+
+/build/
+/dist/
+.DS_Store
+
+# Machine-local tools and validation records
+/.agents/
+/docs/*.csv
+/docs/QA-local.md
+.env
+.env.*
+*.p12
+*.key
+*.mobileprovision

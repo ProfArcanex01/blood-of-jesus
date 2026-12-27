@@ -1,0 +1,43 @@
+namespace vigil
+
+// Counters use hundredths of a percent. 10001 is outside the valid range.
+@export("boj_busy")
+pub fn busy(work: u64, idle: u64) -> u64 {
+    if work + idle == 0 { return 10001 }
+    work * 10000 / (work + idle)
+}
+
+@export("boj_label")
+pub fn label(level: u64, mut out: [u8]) -> u64 {
+    let names = ["Blessed", "Temptation", "Spiritual Warfare", "Deliverance Required", "Blood of Jesus!", "Recovered", "Warming up", "Unavailable"]
+    if level >= names.len() { return 0 }
+    write_text(names[level], mut out)
+}
+
+priv fn write_text(line: str, mut out: [u8]) -> u64 {
+    if line.len() > out.len() { return 0 }
+    for i in 0..line.len() { out[i] = line.byte(i) }
+    line.len()
+}
+
+// Four Mach counters per core, in user, system, idle and nice order.
+// The unsigned 32-bit counters may wrap independently.
+@export("boj_cpu")
+pub fn cpu(raw: [u32], old: [u32], mut cores: [u64]) -> u64 {
+    if raw.len() != old.len() || raw.len() != cores.len()*4 { return 10001 }
+    let work: u64 = 0
+    let idle: u64 = 0
+    for i in 0..cores.len() {
+        let w: u64 = 0
+        let rest: u64 = 0
+        for j in 0..4 {
+            let n = i*4+j
+            let delta = (raw[n].to_u64() + 4294967296 - old[n].to_u64()) % 4294967296
+            if j == 2 { rest = delta } else { w += delta }
+        }
+        cores[i] = busy(w,rest)
+        work += w
+        idle += rest
+    }
+    busy(work,idle)
+}

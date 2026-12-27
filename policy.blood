@@ -1,0 +1,161 @@
+namespace vigil
+
+// Layout shared with the settings form. Times in seconds except the reminder (minutes).
+priv fn defaults() -> Vec<u64> {
+    [60,80,90,95,75,30,30,15,60,30,20,10,5,2,12,3,60,15,30]
+}
+
+@export("boj_defaults")
+pub fn initial(mut c: [u64]) {
+    let d = defaults()
+    for i in 0..d.len() { c[i] = d[i] }
+}
+
+@export("boj_valid")
+pub fn valid(c: [u64]) -> bool {
+    if c.len() != 19 { return false }
+    for x in c { if x == 0 || x > 86400 { return false } }
+    c[0] < c[1] && c[1] < c[2] && c[2] < c[3] && c[3] <= 100 &&
+    c[4] < c[1] && c[10] <= 100 && c[10] > c[11] && c[11] > c[12] &&
+    c[12] > c[13] && c[14] > c[11] && c[14] < 100 && c[15] <= 60 &&
+    c[16] <= 3600 && c[17] <= 1440 && c[18] <= 1440
+}
+
+// The storage sample must be fresh before evaluating a reminder or recovery.
+@export("boj_due")
+pub fn due(now: u64, last: u64, period: u64) -> bool {
+    last == 0 || now < last || now - last >= period
+}
+
+@export("boj_allowed")
+priv fn allowed(enabled: bool, permission: bool, snoozed: bool, hour: u64, start: u64, end: u64) -> bool {
+    let quiet = if start < end { hour >= start && hour < end } else { start > end && (hour >= start || hour < end) }
+    enabled && permission && !snoozed && !quiet
+}
+
+@export("boj_speak")
+priv fn speak(send: bool, opt_in: bool, sound: bool) -> bool {
+    send && opt_in && sound
+}
+
+// Count anonymous pages, including inactive anonymous RAM but excluding file cache.
+// Use physical compressor pages, never the larger logical uncompressed page count.
+@export("boj_used")
+pub fn used(total: u64, page: u64, anonymous: u64, wired: u64, compressed: u64, purgeable: u64) -> u64 {
+    let pages = anonymous + wired + compressed
+    if pages < purgeable || page == 0 || pages - purgeable > total / page { return std.u64.MAX }
+    (pages - purgeable) * page
+}
+
+@export("boj_space")
+pub fn space(total: u64, free: u64) -> u64 {
+    if total == 0 || free > total { return 10001 }
+    // Round up for an inclusive lower-space cutoff. Reject capacities that could overflow.
+    if total > std.u64.MAX / 10001 { return 10001 }
+    (free * 10000 + total - 1) / total
+}
+
+@export("boj_load")
+pub fn load(delta_ticks: u64, elapsed_ticks: u64) -> u64 {
+    if elapsed_ticks == 0 || delta_ticks > std.u64.MAX / 1000 { return std.u64.MAX }
+    delta_ticks * 1000 / elapsed_ticks
+}
+
+// The native layer owns one fixed array per resource. Slots 0..3 track
+// sustain start times, 4 the last alert level, 5 its time, 6 the display level.
+// Monotonic times start at 1. Invalid readings break runs but preserve incidents.
+priv fn held(mut s: [u64], slot: u64, condition: bool, now: u64, duration_ms: u64) -> bool {
+    if !condition { s[slot] = 0
+        return false }
+    if s[slot] == 0 || s[slot] > now { s[slot] = now }
+    now - s[slot] >= duration_ms
+}
+
+@export("boj_reset")
+pub fn reset(mut s: [u64]) {
+    for i in 0..4 { s[i] = 0 }
+    s[6] = 7
+}
+
+priv fn band(kind: u64, x: u64, c: [u64]) -> u64 {
+    if kind == 1 {
+        if x == 1 { return 0 }
+        if x == 2 { return 2 }
+        if x == 4 { return 3 }
+        return 7
+    }
+    if x > 10000 { return 7 }
+    let level: u64 = 0
+    for i in 0..4 {
+        if (kind == 0 && x >= c[i] * 100) || (kind == 2 && x <= c[10+i] * 100) { level = i+1 }
+    }
+    level
+}
+
+@export("boj_tick")
+pub fn tick(kind: u64, x: u64, now: u64, enabled: bool, c: [u64], mut s: [u64]) -> u64 {
+    let level = band(kind,x,c)
+    if level == 7 {
+        reset(mut s)
+        return 0
+    }
+    let ready: u64 = 0
+    let recovered = false
+    if kind == 0 {
+        for i in 0..3 {
+            if held(mut s,i,level >= i+2,now,c[5]*1000) { ready = i+2 }
+        }
+        recovered = held(mut s,3,x < c[4]*100,now,c[6]*1000)
+    } else if kind == 1 {
+        if held(mut s,0,level >= 2,now,c[7]*1000) { ready = 2 }
+        if level == 3 { ready = 3 }
+        if held(mut s,1,level == 3,now,c[8]*1000) { level = 4
+            ready = 4 }
+        recovered = held(mut s,3,level == 0,now,c[9]*1000)
+    } else {
+        if level >= 2 { ready = level }
+        recovered = x > c[14]*100
+    }
+    s[6] = level
+    if recovered && s[4] != 0 {
+        s[4] = 0
+        if enabled { return 5 }
+    }
+    if enabled && ready >= 2 && (ready > s[4] || due(now,s[5],c[17]*60000)) {
+        s[4] = ready
+        s[5] = now
+        return ready
+    }
+    0
+}
+
+@export("boj_overall")
+pub fn overall(a: u64, b: u64, d: u64) -> u64 {
+    let top: u64 = 0
+    let gap: u64 = 0
+    for x in [a,b,d] {
+        if x <= 4 && x > top { top = x }
+        if x > 4 && x > gap { gap = x }
+    }
+    if top == 0 { gap } else { top }
+}
+
+// Advance the recovery margin with a changed warning unless the owner
+// supplied a new recovery threshold in the same edit.
+@export("boj_margins")
+pub fn margins(old: [u64], mut c: [u64]) {
+    if c[4] == old[4] && c[1] != old[1] && c[1] > old[1]-old[4] {
+        c[4] = c[1] - (old[1]-old[4])
+    }
+    if c[14] == old[14] && c[11] != old[11] {
+        c[14] = c[11] + (old[14]-old[11])
+    }
+}
+
+@export("boj_next")
+pub fn next_sample(ms: u64, cpu: u64, disk: u64, c: [u64]) -> u64 {
+    let a = cpu+c[15]*1000
+    let b = disk+c[16]*1000
+    let next = if a < b { a } else { b }
+    if next <= ms { 50 } else { next-ms }
+}

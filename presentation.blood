@@ -1,0 +1,58 @@
+namespace vigil
+
+// Centralise formatting so a banner and its panel show the same measurement.
+// Round byte counts to nearest tenth or hundredth without using locale-specific
+// floating-point conversions. Ratios are already quantised by the sampler.
+priv fn decimal(value: u64, scale: u64) -> str {
+    let tail = value%scale
+    let zero = if scale == 100 && tail < 10 { "0" } else { "" }
+    "${value/scale}.$zero$tail"
+}
+
+priv fn gib(bytes: u64, scale: u64) -> str {
+    decimal((bytes*scale + 536870912)/1073741824,scale)
+}
+
+priv fn gb(bytes: u64, scale: u64) -> str {
+    decimal((bytes*scale + 500000000)/1000000000,scale)
+}
+
+priv fn reading(k: u64, value: u64, amount: u64, total: u64, warming: bool) -> str {
+    if k == 0 {
+        if warming { return "Collecting CPU ticks" }
+        if value > 10000 { return "CPU unavailable" }
+        return "${decimal(value,100)}% busy"
+    }
+    if k == 1 {
+        let p = match value {
+            1 => "Normal",
+            2 => "Warning",
+            4 => "Critical",
+            _ => "Unknown",
+        }
+        if total == 0 || amount > total { return "RAM unavailable   ·   $p pressure" }
+        return "${gib(amount,10)} of ${gib(total,10)} GiB used   ·   $p pressure"
+    }
+    if value > 10000 || total == 0 || amount > total { return "Data volume unavailable" }
+    "${gb(amount,100)} GB free   ·   ${gb(total-amount,10)} of ${gb(total,10)} GB used"
+}
+
+@export("boj_reading")
+pub fn copy_reading(k: u64, value: u64, amount: u64, total: u64, warming: bool, mut out: [u8]) -> u64 {
+    write_text(reading(k,value,amount,total,warming),mut out)
+}
+
+priv fn swap_text(current: u64, previous: u64) -> str {
+    if current == std.u64.MAX { return "Swap unavailable" }
+    let base = "Swap ${gib(current,100)} GiB"
+    if previous == std.u64.MAX { return "$base   ·   Alerts follow pressure" }
+    if current == previous { return "$base   ·   No change since last sample" }
+    let sign = if current > previous { "+" } else { "−" }
+    let delta = if current > previous { current-previous } else { previous-current }
+    "$base  ($sign${decimal((delta*10+524288)/1048576,10)} MiB)   ·   Alerts follow pressure"
+}
+
+@export("boj_swap")
+pub fn copy_swap(current: u64, previous: u64, mut out: [u8]) -> u64 {
+    write_text(swap_text(current,previous),mut out)
+}

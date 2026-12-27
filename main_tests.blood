@@ -1,0 +1,57 @@
+namespace vigil
+
+test "per-core and whole-machine CPU weight ticks, not core percentages" {
+    let before: Vec<u32> = [0,0,0,0, 32,3,50,0]
+    let after: Vec<u32> = [25,25,50,0, 162,43,50,30]
+    let cores: Vec<u64> = [0,0]
+    assert cpu(after,before,mut cores) == 8333
+    assert cores[0] == 5000 && cores[1] == 10000
+    assert cpu(before,before,mut cores) == 10001
+    assert cores[0] == 10001
+}
+
+test "wrap, idle and invalid counters" {
+    let before: Vec<u32> = [4294967295,0,0,0]
+    let after: Vec<u32> = [1,0,2,0]
+    let cores: Vec<u64> = [0]
+    assert cpu(after,before,mut cores) == 5000
+    assert busy(0,100) == 0
+    assert busy(100,0) == 10000
+    assert busy(0,0) == 10001
+    let missing: Vec<u32> = []
+    assert cpu(after,missing,mut cores) == 10001
+}
+
+test "process CPU uses matching ticks and supports values above one hundred" {
+    assert load(100,100) == 1000
+    assert load(250,100) == 2500
+    assert load(9,0) == std.u64.MAX
+}
+
+test "bad RAM inputs and missing swap are not healthy zeroes" {
+    assert used(100,0,0,0,0,0) == std.u64.MAX
+    assert used(100,1,1,2,3,7) == std.u64.MAX
+    assert used(100,1,98,2,3,0) == std.u64.MAX
+    assert swap_text(std.u64.MAX,0) == "Swap unavailable"
+    assert swap_text(1073741824,0) == "Swap 1.00 GiB  (+1024.0 MiB)   ·   Alerts follow pressure"
+    assert reading(1,1,0,0,false) == "RAM unavailable   ·   Normal pressure"
+    assert reading(0,0,0,0,true) == "Collecting CPU ticks"
+}
+
+test "decimal storage and rounding near warning" {
+    assert space(0,0) == 10001
+    assert space(100,101) == 10001
+    assert space(1000000,100001) == 1001
+    assert space(1000000,100000) == 1000
+    assert space(1000000000000,12000000000) == 120
+    assert reading(2,120,12000000000,1000000000000,false) == "12.00 GB free   ·   988.0 of 1000.0 GB used"
+    assert reading(2,10001,0,0,false) == "Data volume unavailable"
+}
+
+test "bounded text export rejects truncation" {
+    let small: Vec<u8> = [0,0]
+    assert write_text("test",mut small) == 0
+    assert small[0] == 0 && small[1] == 0
+    assert write_text("ok",mut small) == 2
+    assert small[0] == 'o' && small[1] == 'k'
+}

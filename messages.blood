@@ -1,0 +1,56 @@
+namespace vigil
+
+// Each adjacent pair belongs to one resource and level. No process data enters here.
+priv fn quip(k: u64, level: u64, turn: u64) -> str {
+    let lines = [
+        "Peace, be still. The fans are on Sabbath.", "The choir is resting between hymns.",
+        "Who called the whole choir to rehearsal?", "The organist is warming up.",
+        "Even Pharaoh gave orders one at a time.", "One hymn at a time, please.",
+        "Who is cooking on this processor?", "That sermon is running a little hot.",
+        "The choir has found the high notes!", "Even the fans are shouting amen!",
+        "Peace, be still. The processor has heard us.", "The choir has taken a breath.",
+        "There’s room in the pews.", "The ushers have seats to spare.",
+        "The congregation is gathering.", "The front pews are filling up.",
+        "The spirit is willing, but the RAM is weak.", "The ushers are looking for spare seats.",
+        "In the name of Jesus, release that RAM!", "The pews are full to the rafters.",
+        "How many tabs made it onto the ark?", "Even the vestry is standing room only.",
+        "Hallelujah! The pressure has eased.", "The pews have room again.",
+        "There’s room at the inn.", "The ark has space to spare.",
+        "The offering basket is getting full.", "The ark is taking fewer passengers.",
+        "Downloads have been fruitful and multiplied.", "The storehouse is filling up.",
+        "There is no room at the inn.", "Even the choir loft is full.",
+        "Even a screenshot needs a reservation.", "The ark is down to its last cubbyhole.",
+        "A little more room at the inn. Amen.", "The storehouse has room again."
+    ]
+    lines[k*12 + level*2 + turn%2].clone()
+}
+
+priv fn advice(k: u64, level: u64) -> str {
+    if level == 6 { return "Waiting for two CPU samples." }
+    if level == 7 { return "Check again after the next reading." }
+    if level == 0 || level == 5 { return "No action needed." }
+    if k == 0 { return "Check CPU in Activity Monitor." }
+    if k == 1 { return "Check Memory in Activity Monitor." }
+    "Review large files in Storage Settings."
+}
+
+priv fn message(k: u64, level: u64, turn: u64, humor: bool) -> str {
+    let next = advice(k,level)
+    if !humor || level > 5 { return next }
+    "${quip(k,level,turn)}  $next"
+}
+
+@export("boj_message")
+pub fn copy_message(k: u64, level: u64, turn: u64, humor: bool, mut out: [u8]) -> u64 {
+    write_text(message(k,level,turn,humor),mut out)
+}
+
+@export("boj_example")
+pub fn example(k: u64, level: u64, mut out: [u8]) -> u64 {
+    let readings = [
+        "CPU 18% busy", "CPU 65% busy", "CPU 83% busy", "CPU 92% busy", "CPU 96% busy", "CPU 42% busy",
+        "Normal pressure · 24 of 64 GiB", "Normal pressure · 40 of 64 GiB", "Warning pressure · 15 s", "Critical pressure · 3 s", "Critical pressure · 60 s", "Normal pressure · 30 s",
+        "410 GB free of 1 TB", "180 GB free of 1 TB", "90 GB free of 1 TB", "40 GB free of 1 TB", "12 GB free of 1 TB", "150 GB free of 1 TB"
+    ]
+    write_text(readings[6*k+level],mut out)
+}
