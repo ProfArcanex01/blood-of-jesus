@@ -2,9 +2,11 @@
 
 A local menu bar monitor for Apple Silicon Macs. It shows CPU activity, memory pressure and available startup storage. When a resource crosses a threshold, the panel suggests a next step. It never closes apps or changes your files.
 
-[![Watch the Blood of Jesus trailer — a developer coding at midnight in the rain](docs/media/trailer.png)](https://raw.githubusercontent.com/ProfArcanex01/blood-of-jesus/main/docs/media/trailer.mp4)
+## Blood of Jesus anime trailer
 
-**[Watch the 45-second Blood of Jesus anime trailer](https://raw.githubusercontent.com/ProfArcanex01/blood-of-jesus/main/docs/media/trailer.mp4)** · 1080p MP4 with sound · Simulated readings
+https://github.com/user-attachments/assets/cbd3e849-aeb4-4a15-a132-a07edbf94269
+
+[Download the 1080p trailer](https://raw.githubusercontent.com/ProfArcanex01/blood-of-jesus/main/docs/media/trailer.mp4) · 45 seconds · MP4 with sound · Simulated readings
 
 [Watch the 19-second Blood of Jesus demo](https://github.com/ProfArcanex01/blood-of-jesus/raw/refs/heads/main/docs/media/demo.mp4) · Silent MP4
 
