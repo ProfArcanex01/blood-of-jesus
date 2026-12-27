@@ -96,6 +96,8 @@ The app runs as a standard user. No account, analytics, cloud processing, networ
 
 Found a confusing reading or a better line for a warning? [Open an issue](https://github.com/ProfArcanex01/blood-of-jesus/issues) or read the [contribution guide](CONTRIBUTING.md) to send a pull request.
 
+Follow the creator of Blood of Jesus on X at [@Prof_Arcane](https://x.com/Prof_Arcane).
+
 ## License
 
 [MIT](LICENSE)
