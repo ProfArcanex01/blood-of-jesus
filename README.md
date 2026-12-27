@@ -2,6 +2,15 @@
 
 A local menu bar monitor for Apple Silicon Macs. It shows CPU activity, memory pressure and available startup storage. When a resource crosses a threshold, the panel suggests a next step. It never closes apps or changes your files.
 
+[Watch the 19-second Blood of Jesus demo](https://github.com/ProfArcanex01/blood-of-jesus/raw/refs/heads/main/docs/media/demo.mp4) · Silent MP4
+
+<p align="center">
+  <img src="docs/media/panel.png" width="42%" alt="Blood of Jesus showing a simulated CPU warning at 96.25% with normal memory pressure and ample storage">
+  <img src="docs/media/preview.png" width="55%" alt="Blood of Jesus Settings with a simulated storage alert and a suggestion to review large files">
+</p>
+
+The screenshots and walkthrough use simulated readings. The large status beside the drop changes with the most serious condition.
+
 ## Open the app
 
 If you cloned the source, [build it first](#build-and-test). Double-click **dist/Blood of Jesus.app** or run this from the project directory.
